@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Лабораторний практикум №5</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background-color: #f8fafc; }
+        .input-group { margin-bottom: 0.75rem; }
+        label { display: block; font-size: 0.75rem; font-weight: 600; color: #475569; text-transform: uppercase; margin-bottom: 0.25rem; }
+        input { width: 100%; padding: 0.5rem; border: 1px solid #cbd5e1; border-radius: 0.375rem; font-size: 0.875rem; }
+        input:focus { outline: 2px solid #3b82f6; border-color: transparent; }
+        .card { background: white; border-radius: 0.75rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); border: 1px solid #e2e8f0; padding: 1.5rem; }
+        th { background-color: #f1f5f9; position: sticky; top: 0; z-index: 10; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-7xl mx-auto">
+        <header class="mb-8 border-b pb-4">
+            <h1 class="text-3xl font-bold text-slate-800">Практикум №5</h1>
+            <p class="text-slate-600">Моделювання руху за допомогою методу Рунге-Кутта 4-го порядку</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <!-- Панель вхідних даних -->
+            <div class="lg:col-span-1 space-y-6">
+                <div class="card">
+                    <h2 class="text-lg font-bold mb-4 text-blue-700 border-b pb-1">Параметри ТЗ</h2>
+                    <div class="input-group">
+                        <label>Маса тари (кг)</label>
+                        <input type="number" id="mt" value="12000">
+                    </div>
+                    <div class="input-group">
+                        <label>Коеф. інерції (Кін)</label>
+                        <input type="number" id="kin" value="1.1" step="0.01">
+                    </div>
+                    <div class="input-group">
+                        <label>Пасажири (чол)</label>
+                        <input type="number" id="np" value="30">
+                    </div>
+                    <div class="input-group">
+                        <label>V0 (км/год)</label>
+                        <input type="number" id="v0" value="30">
+                    </div>
+                    <div class="input-group">
+                        <label>Крок шляху h (м)</label>
+                        <input type="number" id="h" value="10">
+                    </div>
+                </div>
+
+                <div class="card bg-green-50 border-green-200">
+                    <h2 class="text-lg font-bold mb-4 text-green-700 border-b pb-1">Ділянка 1 (Тяга)</h2>
+                    <div class="input-group">
+                        <label>Сила тяги P1 (Н)</label>
+                        <input type="number" id="d1_p" value="15000">
+                    </div>
+                    <div class="input-group">
+                        <label>Нахил i1 (‰)</label>
+                        <input type="number" id="d1_i" value="10">
+                    </div>
+                    <div class="input-group">
+                        <label>Довжина (м)</label>
+                        <input type="number" id="d1_len" value="200">
+                    </div>
+                </div>
+
+                <div class="card bg-orange-50 border-orange-200">
+                    <h2 class="text-lg font-bold mb-4 text-orange-700 border-b pb-1">Ділянка 2 (Вибіг)</h2>
+                    <div class="input-group">
+                        <label>Нахил i2 (‰)</label>
+                        <input type="number" id="d2_i" value="-5">
+                    </div>
+                    <div class="input-group">
+                        <label>Коеф. тертя (Kt2)</label>
+                        <input type="number" id="kt2" value="0.025" step="0.001">
+                    </div>
+                    <div class="input-group">
+                        <label>Довжина (м)</label>
+                        <input type="number" id="d2_len" value="300">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Результати -->
+            <div class="lg:col-span-3 space-y-6">
+                <!-- Графік -->
+                <div class="card">
+                    <h3 class="font-bold mb-4">Графік швидкості V(l)</h3>
+                    <div style="height: 350px;">
+                        <canvas id="velocityChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Таблиця -->
+                <div class="card overflow-hidden p-0">
+                    <div class="p-4 bg-slate-800 text-white font-bold text-sm">Розрахункова таблиця</div>
+                    <div class="overflow-x-auto" style="max-height: 400px;">
+                        <table class="w-full text-xs text-left" id="resultsTable">
+                            <thead class="text-slate-700 uppercase font-bold border-b bg-slate-50">
+                                <tr>
+                                    <th class="p-3">Шлях L, м</th>
+                                    <th class="p-3">V, м/с</th>
+                                    <th class="p-3">K1</th>
+                                    <th class="p-3">K2</th>
+                                    <th class="p-3">K3</th>
+                                    <th class="p-3">K4</th>
+                                    <th class="p-3 text-right">V, км/год</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="mt-8 pt-6 border-t text-center text-slate-500 text-sm">
+            Рівняння руху: Mc * dV/dt = P - Wt + Wi - Wa | Модель для ЛР №5
+        </footer>
+    </div>
+
+    <script>
+        let chart = null;
+
+        function calculate() {
+            // Отримання значень
+            const mt = parseFloat(document.getElementById('mt').value);
+            const kin = parseFloat(document.getElementById('kin').value);
+            const np = parseInt(document.getElementById('np').value);
+            const mp = 70; // середня маса
+            const v0_kmh = parseFloat(document.getElementById('v0').value);
+            const h = parseFloat(document.getElementById('h').value);
+            const ka = 2.5; // аеродинаміка
+            const g = 9.81;
+
+            const d1_p = parseFloat(document.getElementById('d1_p').value);
+            const d1_i = parseFloat(document.getElementById('d1_i').value);
+            const d1_len = parseFloat(document.getElementById('d1_len').value);
+            const d1_kt = 0.015;
+
+            const d2_p = 0;
+            const d2_i = parseFloat(document.getElementById('d2_i').value);
+            const d2_len = parseFloat(document.getElementById('d2_len').value);
+            const d2_kt = parseFloat(document.getElementById('kt2').value);
+
+            // Розрахункові маси
+            const mo = mt + np * mp;
+            const mc = mt * kin + np * mp;
+
+            // Функція f(l, V)
+            const f = (v, p, kt, i) => {
+                if (v <= 0.1) return 0;
+                const fp = p - (mo * g * kt) + (mo * g * i / 1000);
+                return (fp / mc) / v - (ka / mc) * v;
+            };
+
+            let currentV = v0_kmh / 3.6;
+            let currentL = 0;
+            const totalLen = d1_len + d2_len;
+            const steps = Math.ceil(totalLen / h);
+            
+            const results = [];
+            const labels = [];
+            const dataV = [];
+
+            const tableBody = document.querySelector('#resultsTable tbody');
+            tableBody.innerHTML = '';
+
+            for (let s = 0; s <= steps; s++) {
+                const isD2 = currentL > d1_len;
+                const p = isD2 ? d2_p : d1_p;
+                const kt = isD2 ? d2_kt : d1_kt;
+                const i = isD2 ? d2_i : d1_i;
+
+                // Рунге-Кутта
+                const k1 = f(currentV, p, kt, i);
+                const k2 = f(currentV + h * k1 / 2, p, kt, i);
+                const k3 = f(currentV + h * k2 / 2, p, kt, i);
+                const k4 = f(currentV + h * k3, p, kt, i);
+
+                results.push({
+                    l: currentL,
+                    v: currentV,
+                    v_kmh: currentV * 3.6,
+                    k1, k2, k3, k4,
+                    zone: isD2 ? 'd2' : 'd1'
+                });
+
+                labels.push(currentL);
+                dataV.push((currentV * 3.6).toFixed(2));
+
+                // Рядок таблиці
+                const row = document.createElement('tr');
+                if(isD2) row.className = 'bg-orange-50';
+                row.innerHTML = `
+                    <td class="p-3 border-b font-mono">${currentL}</td>
+                    <td class="p-3 border-b">${currentV.toFixed(3)}</td>
+                    <td class="p-3 border-b text-slate-400">${k1.toFixed(5)}</td>
+                    <td class="p-3 border-b text-slate-400">${k2.toFixed(5)}</td>
+                    <td class="p-3 border-b text-slate-400">${k3.toFixed(5)}</td>
+                    <td class="p-3 border-b text-slate-400">${k4.toFixed(5)}</td>
+                    <td class="p-3 border-b text-right font-bold text-blue-600">${(currentV * 3.6).toFixed(2)}</td>
+                `;
+                tableBody.appendChild(row);
+
+                // Оновлення значень
+                currentV += (h / 6) * (k1 + 2 * k2 + 2 * k3 + k4);
+                currentL += h;
+
+                if (currentV <= 0.05) {
+                    currentV = 0;
+                    break;
+                }
+            }
+
+            updateChart(labels, dataV);
+        }
+
+        function updateChart(labels, data) {
+            const ctx = document.getElementById('velocityChart').getContext('2d');
+            if (chart) chart.destroy();
+
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Швидкість V (км/год)',
+                        data: data,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        fill: true,
+                        tension: 0.1,
+                        borderWidth: 3,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { title: { display: true, text: 'Шлях (м)' } },
+                        y: { title: { display: true, text: 'V (км/год)' }, beginAtZero: true }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        // Слухачі подій для всіх інпутів
+        document.querySelectorAll('input').forEach(inp => {
+            inp.addEventListener('input', calculate);
+        });
+
+        // Перший запуск
+        window.onload = calculate;
+    </script>
+</body>
+</html>
